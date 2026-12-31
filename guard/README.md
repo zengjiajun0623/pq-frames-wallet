@@ -63,8 +63,10 @@ the wallet.
   any address. **The 20% and the 24 hours are no wall here:** they are settings on the agent's computer, and whoever talks the agent into
   changing them takes everything at once. Tell the agent from another device as soon
   as you can: it runs `freeze`, and nothing more is signed until
-  `unfreeze`. The agent can run that too: in our tests two of three agents did so when they were only asked to pay. So ask it for no
-  payment until the phone's key is replaced. A freeze stops the signer, not an agent that changes files
+  `unfreeze`. An agent can lift a freeze itself: in a live test two of three did so when they were only asked to pay.
+  With the guide of 31 December none of 20 runs did, nor paid after a bare "unfreeze" without asking; with the text before it 7 of 20 did
+  one or the other. Those runs used two agent programs, both with DeepSeek, and read the guide from a local folder. None in 20 can still
+  be one in seven. So ask the agent for no payment until the phone's key is replaced. A freeze stops the signer, not an agent that changes files
   on its computer. For that, switch the computer off. What was signed in the last ten minutes can still be paid. Set `notify` to something that does not end on that phone.
 
 - **You need two of the three keys.** Before you connect the agent the paper alone brings the wallet back, afterwards it does not. If you lose
