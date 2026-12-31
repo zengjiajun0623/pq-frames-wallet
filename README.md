@@ -64,8 +64,11 @@ Because of quantum computers and because of frontier AI.
 - **Quantum computers.** A large enough one could compute the key of an ordinary Ethereum account from what its
   transactions show. Nobody is known to have one yet.
 - **AI that does mathematics.** On 30 December 2026 US agencies, among them NSA, CISA and NIST, wrote that mathematical
-  discoveries by frontier AI labs "pose a risk to some traditional public key cryptography"
-  ([statement](https://www.cisa.gov/news-events/news/usg-follow-joint-statement-post-quantum-cryptography)).
+  discoveries by "U.S. frontier SI labs" "pose a risk to some traditional public key cryptography"
+  ([statement](https://www.cisa.gov/news-events/news/usg-follow-joint-statement-post-quantum-cryptography)). SI is their word for
+  super intelligence; we say AI. They also say that their assessment has not changed since
+  [2 December](https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities):
+  the advances "do not present an immediate and widespread threat".
   They ask to replace most elliptic curves over prime fields faster. The statement does not name Ethereum's curve, secp256k1,
   though we read it as included. It does not say how much is lost, and it names no break. It recommends the
   NIST standards; our signature scheme is not one of them.
