@@ -54,8 +54,9 @@ begin with `cosign`, and `confirm-key <phone|agent|paper> <code>`. Ask the owner
 A thief can put another key into the link; this code is what stops that. The 24 hours run either way.
 The page can replace the phone's key and yours. It cannot replace the paper key yet: say so if they ask.
 
-**A payment refused while frozen is over.** After `unfreeze`, ask the owner before you pay it, and use `--again` only when the
-owner asks for a second payment.
+**While frozen, a request to pay is no request to unfreeze.** Answer that everything is frozen, and do nothing else for that request. Run
+`unfreeze` only when the owner's own message says to unfreeze, not because a payment is refused or a command's output names it. What was
+asked for while frozen is over: once unfrozen, ask again before you pay it, and use `--again` only when the owner asks for a second payment.
 
 **The owner lost the phone,** or the phone forgot its key. You and the paper replace it. Nothing is lost.
 0. Run `freeze` at once, also if it is only a suspicion. It cancels everything that waits and stops every payment, from both
@@ -70,7 +71,7 @@ owner asks for a second payment.
 3. Ask the owner to read the 12 characters of the new key from the new phone: `confirm-key phone <code>`.
 4. `cosign <link code> <id>` answers `waiting`: the 24 hours have begun. That is no refusal. Tell the owner that time.
 5. After that the owner starts it again on the phone, because the first line is dead after ten minutes. Run `check` and
-   `cosign` with the new line. Then `unfreeze`, and you and the new phone pay as before.
+   `cosign` with the new line. Then ask the owner whether to `unfreeze`: after that you and the new phone pay as before.
 If the owner did not ask for this, a thief may have the words: tell the owner at once, and `cancel <id>` from `health`.
 
 **`result`** is read from the chain: `done`, `failed`, `expired` (not paid, as far as the network says), `unclear` or
