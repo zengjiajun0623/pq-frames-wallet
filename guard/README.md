@@ -62,7 +62,9 @@ the wallet.
   can tell: the messages look like yours. At once that costs the spending money and about 20% of the savings, to
   any address. **The 20% and the 24 hours are no wall here:** they are settings on the agent's computer, and whoever talks the agent into
   changing them takes everything at once. Tell the agent from another device as soon
-  as you can: it runs `freeze`, and nothing more is signed. What was signed in the last ten minutes can still be paid. Set `notify` to something that does not end on that phone.
+  as you can: it runs `freeze`, and nothing more is signed until
+  `unfreeze`. The agent can run that too: in our tests two of three agents did so when they were only asked to pay. So ask it for no
+  payment until the phone's key is replaced. What was signed in the last ten minutes can still be paid. Set `notify` to something that does not end on that phone.
 
 - **You need two of the three keys.** Before you connect the agent the paper alone brings the wallet back, afterwards it does not. If you lose
   the phone and the agent's computer, or remove the agent and then lose the phone, the savings are gone.

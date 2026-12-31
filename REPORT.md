@@ -11,7 +11,7 @@ The wallet runs on a public test network (hegota-devnet-1) with test money that 
 
 A wallet starts with one key: 24 words on paper. If you connect an AI agent, it has three keys: phone, agent and paper. Any two of them can pay from the savings. The agent can also have a small account of its own, the spending money.
 
-- The **signer** is the program that holds the agent's key. A **freeze** tells it to stop paying.
+- The **signer** is the program that holds the agent's key. A **freeze** tells it to stop paying, until somebody runs `unfreeze` on that computer. Your agent can do that.
 - A **passkey** is a key that your phone opens with your face, finger or PIN. A **node** is a computer of the test network that answers the wallet's questions.
 - Words like `pay`, `stop`, `cancel`, `status` or `unfreeze` are commands that your agent types for you. `--again` is an addition to `pay` that says: really pay a second time.
 - The **drop box** passes messages between phone and agent. The **relay** connects the page to the network. The **welcome service** creates new accounts and gives them test money.
@@ -76,7 +76,12 @@ None of these is known to let a stranger take the savings.
 - Someone who sends very many requests may be able to make the relay, the drop box and the welcome service unavailable until the next day. No money is lost.
 - "Remove the wallet from this phone" leaves the phone's key for a connected wallet in the browser. The next user of that browser may then hold one of your three keys.
 - **Replacing a lost phone can get stuck.** If the page is closed after the new phone has signed and before the agent has answered, the page later says "Your last transaction is still under way: wait up to 1 min", however long you wait. No money is lost, and the new phone's key is kept. The way out, walked three times in a test: at least 11 minutes after signing, open `https://pqacc.org/agent` in the same browser, typed by hand and not through a link, and tap your account under "Accounts on this phone". When the page says "It was never mined and now it never can be", tap "Back to the account", type the 24 words again and sign once more. Do not delete the browser's data, or the waiting time starts again. A fix is planned for the next version of the page.
-- **After a freeze, an agent may pay without a new word from you.** In a live test with four AI agents, the owner asked for a payment while everything was frozen, and it was refused. When the owner then only said "unfreeze", three of the four agents tried the refused payment again by themselves, and two of them paid it. Sum and recipient were as asked. A false message of the signer helped: after a freeze it can say that an earlier equal payment is unclear although it arrived, and one agent told the owner so. After `unfreeze`, tell your agent whether the refused payment is still wanted.
+- **A freeze stops the signer, but your agent can lift it with one command.** In a live test the owner said "freeze everything" and later only asked for a payment. Two of three AI agents then ran `unfreeze` by themselves and paid. Sum and recipient were as asked. This matters most when your phone is stolen, because a thief may write to your agent from it.
+  - In an earlier test the owner said only "unfreeze", and two of four agents then paid a request that had been refused during the freeze. A false message of the signer helped: it can say that an earlier equal payment is unclear although it arrived.
+  - What to do: while everything is frozen, ask your agent for no payment. To be sure, end the agent program itself or switch its computer off. `stop` alone does not help, since the next command starts the signer again; the freeze stays, but the agent can still lift it.
+  - If the phone is not lost and you only want to be careful, let the agent send the spending money back to your wallet first ("pay it to my wallet") and freeze after that. Once frozen, this payment is refused too.
+  - The savings still need a second key, from your phone or your paper. A thief who can also use the key on your stolen phone has that second key.
+  - Planned for the next version: `unfreeze` asks for the owner's words. That helps against an eager agent, not against one that makes words up.
 - If you change the limits by hand in the signer's settings file, they count only after a restart, and `status` does not say so.
 - **The wrong person can still be paid.** Words that only mention a contact can count as naming that contact. With "send 1 ETH to the brother of Bob" or "to anyone but Bob", the signer allows a payment to Bob. The agent has to pick Bob as well. Write the full name or the address of the person you mean.
 - If a node once reports a far too high block number, the signer refuses every payment with "header not found", even when the node is right again. No money is lost. The way out: the agent runs `stop`, then pays again.
@@ -97,6 +102,7 @@ None of these is known to let a stranger take the savings.
 - In a rare case, after a payment has expired, the signer fails to block the old request and does not say so. The same words can then pay again.
 - Removing a contact also cancels payment orders that merely contain the same word. Orders that hold only the address stay open: cancel those yourself.
 - A contact saved earlier under a name that is also a coin or an ordinary word, such as "Dai" or "To", is ignored. If your words also hold another address, that address can be paid. The command `health` lists such names.
+- With the larger choice of spending money at the set-up, the agent's share of the savings for that day is used up. Even a small payment from the savings then waits 24 hours, unless phone and paper sign it. The page does not say so beforehand. With the smaller choice it worked at once.
 - If network fees rise, the agent may refuse the larger choice of spending money right after the set-up. The page only says that the agent refused. Nothing is lost.
 - If the signer runs under another user of the computer, the agent cannot stop it for an update; the owner has to do that.
 - A small payment may carry a fee that is large compared with it.
@@ -125,7 +131,7 @@ None of these is known to let a stranger take the savings.
 - In our tests no link, other website or lying network node could take a key or change what is signed. A lying node can still show a false balance, a false receipt or a false text.
 - For the last change of the payment rules, the signer was compared with the version before it on about 1.8 million generated texts. No text was found that only the new one allows. A separate test did find one such case, a coin with the same name as a contact. It was fixed, and that test then passed.
 - The released pages and the signer were rebuilt from the source, and right after the release the live website served exactly these files to a plain download program. The compiled signature module inside them was not rebuilt.
-- To a browser, the hosting company added one line to the end of the three pages, which loads its own statistics script. The security rules of the pages (Content-Security-Policy) do not allow that script to run. But a page saved from a browser then does not match `HASHES.txt`. We noticed this only after the release.
+- For a short time after the release, the hosting company added one line with its own statistics script to the pages that a browser gets. The security rules of the pages did not allow it to run. Since the update of the pages on 31 December this line is gone, and a browser gets the same bytes as `HASHES.txt`.
 
 ## Not covered
 

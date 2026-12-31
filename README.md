@@ -175,7 +175,8 @@ This part is different from the simple wallet, and you should know how:
   the balance of the spending money and, for the savings, your own signature.
 - **A thief with your phone.** The chat with your agent is enough to take the spending money. The savings also need the phone key:
   where a passkey guards it, that takes your face, finger or PIN. A thief who has both can take about 20% of the savings a day. That is not a limit: the 20% and the day of waiting are settings on the agent's computer, and if the
-  thief talks your agent into changing them, it is everything. `guard/README.md` says how to freeze the agent.
+  thief talks your agent into changing them, it is everything. `guard/README.md` says how to freeze the agent's signer,
+  and that the agent can lift the freeze.
 - **The drop box** (`box/`) is a second small server of ours. Phone and agent leave each other half-signed transactions
   there, encrypted with a key that only the link holds. It can lose or delay a message, not read or change one.
   Whoever runs it, and Cloudflare, can see the IP addresses of phone and agent, the times, and the name of each step. After ten
