@@ -46,8 +46,8 @@ before(async () => {
 });
 after(async () => { await browser.close(); for (const x of [site, service]) { x.closeAllConnections(); x.close(); } });
 
-async function phone(prf: boolean | null, link = '') {
-  const context = await browser.newContext({ viewport: { width: 375, height: 740 }, hasTouch: true });
+async function phone(prf: boolean | null, link = '', userAgent?: string) {
+  const context = await browser.newContext({ viewport: { width: 375, height: 740 }, hasTouch: true, userAgent });
   const page = await context.newPage();
   const problems: string[] = [];
   page.on('pageerror', (e) => problems.push(e.message));
@@ -203,6 +203,81 @@ test('a phone that cannot encrypt keeps nothing and pays with the words', { time
     await page.locator('#words').fill(words);
     await press(page, 'Send');
     await says(page, 'It has arrived.');
+  }
+});
+
+test('a phone inside another app is shown the way out, and can go on without a lock', { timeout: 100_000 }, async () => {
+  const inside = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+  const link = `#agent=${'ab'.repeat(16)}.${Buffer.from(newKey().publicKey).toString('base64url')}`;
+  for (const path of ['', 'agent.html']) {
+    const { page, problems } = await phone(null, path + link, inside);
+    if (!path) await press(page, 'Create my wallet');
+    await says(page, 'Open this page in Safari or Chrome');
+    await look(page, `inside-an-app${path && '-agent'}`);
+    assert.equal(await page.locator('.command').textContent(), PAGE + path + link, 'the link is whole');
+    const copied = () => page.evaluate(() => (window as unknown as { copied?: string }).copied);
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('no'); } } }));
+    await press(page, 'Copy the link');
+    await says(page, /Hold the link above to copy it/);
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (s: string) => { (window as unknown as { copied: string }).copied = s; } } }));
+    assert.equal(await copied(), undefined, 'nothing is copied before the tap');
+    await press(page, 'Copy the link');
+    await says(page, 'Copied. Now paste it into Safari or Chrome.');
+    assert.equal(await copied(), PAGE + path + link);
+    await press(page, 'Go on without a lock');
+    if (path) await says(page, 'Create my wallet'); // no wallet here yet: the front page comes first, with the link
+    else await page.locator('#phrase').waitFor();
+    assert.equal(new URL(page.url()).hash, link);
+    assert.deepEqual(problems, []);
+  }
+  // An app that says it has passkeys: one that then refuses each, and one that never answers.
+  for (const refuses of [true, false]) {
+    const { page, problems } = await phone(true, link, inside);
+    await page.evaluate((r) => {
+      if (r) navigator.credentials.create = async () => { throw new DOMException('', 'NotAllowedError'); };
+      else PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable = () => new Promise(() => {});
+    }, refuses);
+    await press(page, 'Create my wallet');
+    if (refuses) {
+      assert.equal(await page.getByRole('button', { name: 'Copy the link' }).count(), 0);
+      await press(page, 'Lock with this phone');
+      await says(page, /did not confirm it was you/);
+      await says(page, 'Or open this page in Safari or Chrome');
+      await look(page, 'inside-an-app-refused');
+      assert.equal(await page.getByRole('button', { name: 'Lock with this phone' }).count(), 1, 'who only cancelled tries again');
+    } else await says(page, 'Open this page in Safari or Chrome');
+    assert.equal(await page.locator('.command').textContent(), PAGE + link);
+    await press(page, 'Go on without a lock');
+    await page.locator('#phrase').waitFor();
+    assert.deepEqual(problems, []);
+  }
+  // With a passkey nothing changes.
+  const { page } = await phone(true, '', inside);
+  await press(page, 'Create my wallet');
+  await says(page, 'Lock it with this phone');
+});
+
+test('a page that nobody looks at asks nothing, and wakes again', { timeout: 100_000 }, async () => {
+  const { page } = await phone(true);
+  await press(page, 'Create my wallet');
+  await press(page, 'Lock with this phone');
+  await writeDown(page);
+  let asked = 0;
+  page.on('request', (r) => { if (r.method() === 'POST') asked++; });
+  const look = (hidden: boolean, event: string) => page.evaluate(([v, e]) => {
+    Object.defineProperty(document, 'hidden', { value: v, configurable: true });
+    document.hasFocus = () => !v;
+    document.dispatchEvent(new Event(e as string, { bubbles: true }));
+  }, [hidden, event] as const);
+  for (const [hidden, event] of [[false, 'visibilitychange'], [true, 'pointerdown']] as const) { // the second: a phone that never says that the page is visible
+    await look(true, 'visibilitychange');
+    await page.waitForTimeout(6000);
+    asked = 0;
+    await page.waitForTimeout(10_000);
+    assert.equal(asked, 0);
+    await look(hidden, event);
+    await page.waitForTimeout(2000);
+    assert.ok(asked > 0, `woken by ${event}`);
   }
 });
 

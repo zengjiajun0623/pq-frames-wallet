@@ -12,7 +12,7 @@ import type { Receipt } from '../src/rpc.ts';
 import { Wallet, type Key } from '../src/wallet.ts';
 import { Box, pairingCode, walletCode } from '../box/box.ts';
 import { addKeysFee, buildAddKeys, buildVault, checkVault, describeAddKeys, describeVault, readVault, vaultFee, type Pair, type Vault, type VaultAction } from '../vault/vault.ts';
-import { canLock, dropPaperKey, newLock, record, recordSlot, seal, unlock, type Lock, type Locked } from './lock.ts';
+import { canLock, dropPaperKey, elsewhere, newLock, onPhone, record, recordSlot, seal, unlock, type Lock, type Locked } from './lock.ts';
 import { button, conditions, connection, errorLine, eth, explorer, facts, field, frameList, h, kept, mono, net, NOT_MOVED, p, rows, rpc, sentence, settle, show, store } from './ui.ts';
 import wasm from '../src/leansphincs.wasm';
 
@@ -64,7 +64,7 @@ async function nextKey(address: Bytes, lock: () => Promise<Lock | null>): Promis
   void navigator.storage?.persist?.();
   return held(key);
 }
-const freshLock = async () => ((await canLock()) ? newLock() : null);
+const freshLock = async () => ((await canLock()) ? newLock().catch((e: Error) => { throw onPhone ? new Error(`${e.message}. If it fails again and you are inside another app, such as X, open the link in Safari or Chrome instead`) : e; }) : null);
 /** Puts the key that the account holds in the first place. Others are kept aside, since one node alone could lie about it. */
 function settleKey(vault: Vault) {
   const kind = ['phone', 'next', 'old', 'aside'].find((k) => { const x = phoneKey(vault.address, k); return x && equal(x.publicKey, vault.keys[0]); });
@@ -505,9 +505,10 @@ async function fill(account: Bytes, agent: Bytes, box: Box) {
 
 // ---- start ----
 
+const accounts = () => (kept ? [...new Set(Object.keys(localStorage).map((k) => k.split(':')).filter(([kind, id]) => (kind === 'phone' || kind === 'next') && id === net.id).map((k) => k[2]))].map((a) => fromHex(a)) : []);
 function start() {
   history.replaceState(null, '', location.pathname); // the secret of a link is used once
-  const mine = kept ? [...new Set(Object.keys(localStorage).map((k) => k.split(':')).filter(([kind, id]) => (kind === 'phone' || kind === 'next') && id === net.id).map((k) => k[2]))].map((a) => fromHex(a)) : [];
+  const mine = accounts();
   const address = field('address', 'Address', { value: store.getItem('address') ?? '' });
   const words = field('words', 'Its 24 words', {}, 'textarea');
   const e0 = errorLine(), e1 = errorLine();
@@ -521,12 +522,17 @@ function start() {
       address.box, words.box, atRisk(), button('Go on', () => join(address.input.value, words.input.value), e1), button('This phone lost its key', () => lost(address.input.value, words.input.value), e1, false), e1));
 }
 
-LeanSphincs.load(wasm as unknown as BufferSource).then((lean) => {
+LeanSphincs.load(wasm as unknown as BufferSource).then(async (lean) => {
   wallet = new Wallet(net, rpc, lean, store);
   document.getElementById('footer')!.replaceChildren(connection(), h('p', {}, h('a', { href: './index.html' }, 'Back to my wallet')));
   const secret = location.hash.slice(1);
-  start();
-  if (secret) later(() => (secret.startsWith('agent=') ? invited(secret.slice(6)) : secret.startsWith('open=') ? open(parseAddress(secret.slice(5))) : secret.startsWith('lost=') ? recover(parseAddress(secret.slice(5))) : approve(secret)));
+  const begin = () => {
+    start();
+    if (secret) later(() => (secret.startsWith('agent=') ? invited(secret.slice(6)) : secret.startsWith('open=') ? open(parseAddress(secret.slice(5))) : secret.startsWith('lost=') ? recover(parseAddress(secret.slice(5))) : approve(secret)));
+  };
+  // Asked before the link is used, and only of a phone that has no key here yet.
+  if (onPhone && !accounts().length && !(await canLock())) show(h('section', {}, ...elsewhere(location.href, 'Then the key of this phone lies in this browser without protection.', begin)));
+  else begin();
   // A second link in the same tab changes only the part behind the #.
   addEventListener('hashchange', () => { if (location.hash) location.reload(); });
 }).catch((e: Error) => show(h('p', { className: 'error' }, `This page could not start: ${e.message}`)));

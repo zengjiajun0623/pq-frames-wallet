@@ -3,6 +3,7 @@
  * fingerprint or the screen lock, every time. Without PRF nothing is kept: there is no weaker fallback.
  */
 import { concat, fromHex, toHex, type Bytes } from '../src/bytes.ts';
+import { button, errorLine, h, p } from './ui.ts';
 
 /** What lies in the browser's storage. None of it helps without the passkey. */
 export type Locked = { id: string; salt: string; iv: string; sealed: string };
@@ -12,8 +13,21 @@ const buf = (hex: string) => fromHex(hex) as Buf;
 const random = (n: number): Buf => crypto.getRandomValues(new Uint8Array(n));
 const utf8 = (s: string) => new TextEncoder().encode(s) as Buf;
 
-export const canLock = async (): Promise<boolean> =>
-  typeof PublicKeyCredential === 'function' && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false);
+/** Some browsers inside other apps never answer: then it is a no. */
+export const canLock = async (): Promise<boolean> => typeof PublicKeyCredential === 'function'
+  && Promise.race([PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(() => false), new Promise<false>((no) => setTimeout(() => no(false), 3000))]);
+
+/** Browsers inside other apps, such as X or Telegram, have no passkeys, so a phone without them is probably in one. */
+export const onPhone = /Android|iPhone|iPad|iPod/.test(navigator.userAgent);
+/** The way out of there. The link stays whole, with what an agent put behind the #, and is copied only when tapped. `tried`: a passkey was refused, perhaps only by the owner. */
+export function elsewhere(url: string, without: string, next: () => unknown, tried = false): Node[] {
+  const error = errorLine(), copied = h('p', { role: 'status' });
+  return [h('h2', {}, `${tried ? 'Or o' : 'O'}pen this page in Safari or Chrome`), p(tried ? 'If it fails again, you are probably inside another app, such as X or Telegram, where it cannot work. Copy the link and paste it into Safari or Chrome.' : 'This browser cannot lock your key. You are probably inside another app, such as X or Telegram. Copy the link and paste it into Safari or Chrome. If you are there already, this phone cannot lock the key: go on without a lock.'),
+    h('p', { className: 'command' }, url), button('Copy the link', async () => {
+      await Promise.resolve().then(() => navigator.clipboard.writeText(url)).catch(() => { throw new Error('this app does not let the page copy. Hold the link above to copy it'); });
+      copied.textContent = 'Copied. Now paste it into Safari or Chrome.';
+    }, error), copied, button('Go on without a lock', next, error, false), h('p', { className: 'dim' }, without), error];
+}
 
 /** What the front page keeps about its wallet. `locked` is null if this phone cannot encrypt, or must not hold the key. */
 export type Saved = { address: string; publicKey: string; locked: Locked | null; paid?: boolean; /** The last payment, until it is known to have arrived. */ last?: string; /** The agent's own account, once the owner has put spending money into it. */ pocket?: string; /** The agent's key at that time: another agent has another account. */ pocketOf?: string; /** When the agent will sign the new key of this phone. */ until?: number };

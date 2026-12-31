@@ -200,7 +200,7 @@ This part is different from the simple wallet, and you should know how:
   `/agent` stores its phone key as described above.
 
 `scripts/budget.mjs` runs in CI and fails if the simple wallet grows past 1,640 lines of our own code (page and relay
-included), if the agent page adds more than 760 on top of the shared account code, if either gains a dependency, or if one
+included), if the agent page adds more than 780 on top of the shared account code, if either gains a dependency, or if one
 loads anything from outside. The first limit was 1,500; sharing the screen code between the two pages cost 21 lines, and
 fixing what the outside users and attackers found, and the styles of the front page, cost about 80. The agent page started
 with 600; its passkey, the invitation, the spending money and the lost phone cost the rest. The front page may add 900.

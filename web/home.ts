@@ -12,7 +12,7 @@ import { LeanSphincs } from '../src/leansphincs.ts';
 import { Wallet, type Key, type Pending, type Plan } from '../src/wallet.ts';
 import { readVault } from '../vault/vault.ts';
 import { walletCode } from '../box/box.ts';
-import { canLock, dropPaperKey, holdsKey, newLock, record, recordSlot, seal, unlock, type Lock, type Saved } from './lock.ts';
+import { canLock, dropPaperKey, elsewhere, holdsKey, newLock, onPhone, record, recordSlot, seal, unlock, type Lock, type Saved } from './lock.ts';
 import { button, connection, errorLine, eth, explorer, field, frameList, h, kept, link, mono, net, p, rows, rpc, sentence, show as draw, store, type Child } from './ui.ts';
 import wasm from '../src/leansphincs.wasm';
 
@@ -33,6 +33,16 @@ const short = (n: bigint, up = false) => eth(((n + (up ? 10n ** 12n - 1n : 0n)) 
 /** Too little for one payment. A stranger may create the account with 1 wei; the owner still gets the test ETH. */
 const DUST = 10n ** 13n;
 const wait = (ms: number) => rpc.pace.wait(ms);
+/** All visitors share one day's worth of requests. So nothing is asked while nobody looks; some phones never say that a page is visible again, but then a tap wakes it. */
+const asleep = () => document.hidden && !document.hasFocus();
+async function pause(ms: number) {
+  const off = new AbortController();
+  const back = new Promise<void>((ok) => { for (const e of ['visibilitychange', 'focus', 'pageshow', 'asked', 'pointerdown']) addEventListener(e, () => { if (asleep() === (e === 'pointerdown')) ok(); }, { signal: off.signal }); });
+  await Promise.race([wait(ms), back]);
+  if (asleep()) await back;
+  off.abort();
+  await wait(0); // after a refusal the pace holds for this too
+}
 
 // ---- the phone's Back button: one step back to the start, never out of the site ----
 
@@ -63,7 +73,7 @@ function start(): unknown {
   if (saved()) return home();
   const error = errorLine();
   const invited = agentLink();
-  top(h('section', { className: 'hero' }, title('An Ethereum wallet built to survive quantum computers.'),
+  top(h('section', { className: 'hero' }, title('An Ethereum wallet built to survive quantum and frontier AI development.'),
     invited ? p('Your agent has set up its side. Make the wallet first, then connect the two.') : null,
     button('Create my wallet', () => create(), error), error,
     quiet('Takes about five minutes. You need a pen and paper.'),
@@ -92,16 +102,23 @@ async function create() {
 /** The lock comes first, but nothing is stored before the words are checked. */
 async function lockScreen(next: (lock: Lock | null) => unknown) {
   const error = errorLine();
+  const help = h('div');
+  const without = 'Then this page keeps no key: you type your 24 words each time you pay.';
   if (!kept || !(await canLock())) {
+    if (onPhone) return screen(...elsewhere(location.href, without, () => next(null)));
     return screen(title('This browser cannot lock a key'), p('So it will not keep yours. You type your 24 words each time you pay. On a phone with Face ID or a fingerprint you do not have to.'),
       button('Go on', () => next(null), error), error);
   }
   screen(title('Lock it with this phone'), p('Your phone will ask for your face, fingerprint or screen lock each time this wallet signs.'),
     button('Lock with this phone', async () => {
-      const lock = await newLock();
+      const lock = await newLock().catch((e: Error) => {
+        if (onPhone) help.replaceChildren(...elsewhere(location.href, without, () => next(null), true));
+        throw e;
+      });
       if (lock) return next(lock);
+      if (onPhone) return screen(...elsewhere(location.href, without, () => next(null)));
       screen(title('This phone cannot lock the key'), p('Its passkeys cannot encrypt, so the page will not keep your key. You type your 24 words each time you pay.'), button('Go on', () => next(null), error), error);
-    }, error), small('Back', start, error), error);
+    }, error), small('Back', start, error), error, help);
 }
 
 function words(phrase: string, key: Key, lock: Lock | null, note = '') {
@@ -209,8 +226,10 @@ function home(said = '') {
   top(h('section', {}, title('Your wallet'), balance, state, looked, gift, elsewhere, h('div', {}, pay, small('Receive', () => receive(s), error)), error), agent, small('Settings', () => settings(s), error));
 
   void (async () => {
+    const quick = Date.now() + 60_000;
     for (let first = true; balance.isConnected; first = false) {
-      if (!first) await wait(document.hidden ? 15_000 : 4000);
+      const under = wallet.pending(address);
+      if (!first) await pause(Date.now() < quick || state.dataset.is === 'gift' || (under && !under.is) ? 4000 : 30_000);
       try {
         const a = await wallet.read(address);
         if (!balance.isConnected) return;
@@ -251,6 +270,7 @@ async function welcome(s: Saved, state: HTMLElement) {
   if (typeof said.address !== 'string' || said.address.toLowerCase() !== s.address) throw new Error('the test ETH service answered for another wallet');
   if (said.already) return void (state.textContent = 'This wallet has had its test ETH already. Somebody else can send you more.');
   state.dataset.is = 'gift';
+  dispatchEvent(new Event('asked')); // ends a long pause
   state.textContent = 'Your test ETH is on its way. This takes less than a minute.';
 }
 
@@ -263,7 +283,7 @@ function receive(s: Saved) {
       const now = await wallet.read(fromHex(s.address)).then((a) => a.balance, () => null);
       if (now !== null && before !== null && now > before) copied.textContent = `${eth(now - before)} arrived.`;
       before = now ?? before;
-      await wait(4000);
+      await pause(10_000);
     }
   })();
   screen(title('Receive'), p('Send this address to the person who pays you. Only for test money: real ETH sent to this address would be lost.'), h('p', { className: 'command', id: 'mine' }, text),
@@ -337,7 +357,7 @@ function sending(s: Saved, plan: Plan, pending: Pending & { refusal?: string }) 
         head.textContent = { done: 'Sent', unclear: 'We cannot tell' }[o.is as string] ?? 'Not sent';
         return;
       }
-      await wait(2000);
+      await pause(2000);
     }
   })();
 }

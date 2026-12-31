@@ -1,5 +1,7 @@
 # For the agent: how to use pq-guard
 
+pq-guard is part of an Ethereum wallet built to survive quantum and frontier AI development.
+
 You hold one of three keys of your owner's account (phone, agent, paper). Any two pay. The key stays in the signer
 process: never open `words.json`, never print it, never copy it. Every command prints one JSON object. Exit code 0 means
 it worked. Test network only, unaudited.
@@ -51,6 +53,9 @@ looks the same. To say no: `decline <link code> "<why>"`.
 begin with `cosign`, and `confirm-key <phone|agent|paper> <code>`. Ask the owner to read the 12 characters to you from the new device.
 A thief can put another key into the link; this code is what stops that. The 24 hours run either way.
 The page can replace the phone's key and yours. It cannot replace the paper key yet: say so if they ask.
+
+**A payment refused while frozen is over.** After `unfreeze`, ask the owner before you pay it, and use `--again` only when the
+owner asks for a second payment.
 
 **The owner lost the phone,** or the phone forgot its key. You and the paper replace it. Nothing is lost.
 0. Run `freeze` at once, also if it is only a suspicion. It cancels everything that waits and stops every payment, from both

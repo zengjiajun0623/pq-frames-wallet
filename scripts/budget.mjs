@@ -6,7 +6,7 @@ import { build } from 'esbuild';
 
 // 1,500 was the limit for the first page alone. Splitting out the screen code that both pages share cost it 21 lines,
 // and what a first user stumbled over (four-letter words, stale tabs, a reload in the middle of an upgrade) about 30.
-const LINES = { simple: 1640, agent: 760, home: 900 };
+const LINES = { simple: 1640, agent: 780, home: 900 };
 const DEPENDENCIES = { '@noble/curves': 1, '@noble/hashes': 1, '@scure/bip39': 1 };
 let failed = false;
 const check = (what, ok, detail) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}: ${detail}`); failed ||= !ok; };
