@@ -1,0 +1,14 @@
+.secrets/
+node_modules
+.venv/
+*.seed
+*.key
+notes/
+signer/.work/
+signer/target/
+dist*/
+.local/
+.claude/
+.tools/
+.wrangler/
+shots/

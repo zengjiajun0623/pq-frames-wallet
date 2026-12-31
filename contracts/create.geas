@@ -1,0 +1,34 @@
+;;; Creation code of the vault code. It is followed by the account that deploys it, 32 bytes. It returns the code below.
+;;; Each account deploys its own copy, in the same atomic batch in which it moves to it.
+;;;
+;;; Only a SENDER frame of that account can deploy it: there ORIGIN is the account. Otherwise anybody who sees the
+;;; transaction could deploy the same code first, which makes the batch fail and wastes the fee.
+
+	push 32
+	push 32
+	codesize
+	sub
+	push 0
+	codecopy
+	push 0
+	mload
+	origin
+	xor
+	jumpi @fail
+
+	push @.end-@.runtime
+	dup1
+	push @.runtime
+	push 0
+	codecopy
+	push 0
+	return
+
+fail:
+	push 0
+	push 0
+	revert
+
+.runtime:
+#bytes assemble("vault.geas")
+.end:

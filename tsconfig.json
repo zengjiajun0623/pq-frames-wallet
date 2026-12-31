@@ -1,0 +1,1 @@
+{ "compilerOptions": { "target": "es2024", "lib": ["es2024", "dom", "dom.iterable"], "module": "nodenext", "strict": true, "noEmit": true, "allowImportingTsExtensions": true, "erasableSyntaxOnly": true, "noUnusedLocals": true, "types": ["node"], "skipLibCheck": true }, "include": ["src", "vault", "guard", "welcome", "web", "types.d.ts"] }

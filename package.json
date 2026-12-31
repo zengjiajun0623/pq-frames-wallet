@@ -1,0 +1,29 @@
+{
+  "name": "pq-frames-wallet",
+  "version": "0.1.0",
+  "description": "An Ethereum wallet built to survive quantum and frontier AI development. Test network only.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "@noble/curves": "2.5.2",
+    "@noble/hashes": "2.5.1",
+    "@scure/bip39": "2.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "typescript": "7.1.2"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "tsc -p . && node --test test/core.test.ts test/birth.test.ts test/welcome.test.ts test/wallet.test.ts test/draft.test.ts test/vault.test.ts guard/test/guard.test.ts guard/test/names.test.ts guard/test/sums.test.ts guard/test/strict.test.ts guard/test/freeze.test.ts guard/test/twice.test.ts guard/test/unclear.test.ts",
+    "test:browser": "NETWORK=local node build.mjs && node --test test/browser.test.ts",
+    "test:agent": "NETWORK=local node build.mjs && node --test test/agent.test.ts",
+    "test:home": "NETWORK=local BOX=http://127.0.0.1:8798 WELCOME=http://127.0.0.1:8787/ node build.mjs && NETWORK=local BOX=http://127.0.0.1:8798 node --test test/home.test.ts"
+  }
+}

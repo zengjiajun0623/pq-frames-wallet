@@ -1,0 +1,159 @@
+;;; Vault: the code of an account with three leanSPHINCS keys. Any two of them sign.
+;;;
+;;; For EIP-8141 as hegota-devnet-1 runs it (commit 19ca3abf). Structure after account.geas of ethpandaops/spamoor
+;;; (MIT, Copyright 2024 ethPandaOps / pk910), which has one key. See contracts/LICENSE.
+;;;
+;;; The account never sees a signature. The protocol checks every PROOF frame before any code runs; the account only
+;;; asks whether a key has signed this transaction (HASCLAIM). It has two entrances and no others:
+;;;
+;;;   VERIFY frame              approves the transaction if at least two of the three keys signed it
+;;;   call from itself          writes one key: data = slot (1 byte, 0 to 2) || new key (40 bytes)
+;;;                             the new key must have signed the transaction too, and must not be in the vault already
+;;;
+;;; "From itself" means a SENDER frame, so two keys approved it. Any other call takes ether and does nothing.
+;;; There is no owner, upgrade, module, delegatecall or outgoing call. Payments are SENDER frames, made by the protocol.
+;;;
+;;; An account with one key gets here in one atomic batch, approved by that key: deploy this code, delegate to it, write
+;;; the three keys. There is no initializer. All three slots are written in that batch, so whatever an earlier delegate
+;;; left in them does not matter. The batch must be sent whole: with fewer than two keys the account is lost.
+;;;
+;;; Storage: key i in slots 2i (first 32 bytes) and 2i+1 (last 8 bytes, then zeros). The three keys always differ:
+;;; if two were the same, that one key would count twice.
+;;;
+;;; Memory holds the claim that HASCLAIM looks for, 82 bytes: 40 || 40 || key (40) || zero message (40).
+;;; The zero message stands for the signature hash of this transaction.
+
+#define %approve_() { #bytes 0xaa }
+#define %txparam() { #bytes 0xb0 }
+#define %frameparam() { #bytes 0xb3 }
+#define %hasclaim() { #bytes 0xb4 }
+
+;;; [] -> [1 if the key in memory signed this transaction, else 0]
+#define %signed() {
+	push 82
+	push 0
+	push 0x81a3             ; LEANSPHINCS_VERIFIER
+	%hasclaim()
+}
+
+;;; [] -> [1 if the stored key i signed this transaction, else 0]
+#define %stored_signed(i) {
+	push 2*$i
+	sload
+	push 2
+	mstore
+	push 2*$i+1
+	sload
+	push 34
+	mstore
+	%signed()
+}
+
+;;; [] -> []  Fails if the new key, in memory, is the stored key i.
+#define %not_stored(i) {
+	push 2*$i
+	sload
+	push 2
+	mload
+	xor
+	push 2*$i+1
+	sload
+	push 34
+	mload
+	xor
+	or
+	iszero
+	jumpi @fail
+}
+
+	push 0x2828             ; key and message have 40 bytes each
+	push 240
+	shl
+	push 0
+	mstore
+
+	caller
+	push 0xaa               ; ENTRY_POINT
+	eq
+	jumpi @frame
+	caller
+	address
+	eq
+	jumpi @replace
+	stop
+
+frame:
+	push 0x02               ; FRAMEPARAM_MODE
+	push 0x0a               ; TXPARAM_CURRENT_FRAME_INDEX
+	%txparam()
+	%frameparam()
+	push 1                  ; VERIFY
+	eq
+	jumpi @verify
+	stop
+
+verify:
+	%stored_signed(0)
+	%stored_signed(1)
+	%stored_signed(2)
+	add
+	add
+	push 1
+	lt                      ; 1 < number of keys that signed
+	jumpi @approve
+fail:
+	push 0
+	push 0
+	revert
+
+approve:
+	push 3                  ; execution and payment, nothing less
+	push 0
+	push 0
+	%approve_()
+
+replace:
+	calldatasize
+	push 41
+	xor
+	jumpi @fail
+	push 2
+	push 0
+	calldataload
+	push 248
+	shr
+	gt                      ; slot > 2
+	jumpi @fail
+
+	push 1
+	calldataload
+	push 2
+	mstore
+	push 33                 ; reads past the end of the data, which gives the zeros after the key
+	calldataload
+	push 34
+	mstore
+	%signed()
+	iszero
+	jumpi @fail
+	%not_stored(0)
+	%not_stored(1)
+	%not_stored(2)
+
+	push 0
+	calldataload
+	push 248
+	shr
+	push 1
+	shl                     ; [2 * slot]
+	push 2
+	mload
+	dup2
+	sstore
+	push 34
+	mload
+	swap1
+	push 1
+	add
+	sstore
+	stop

@@ -1,0 +1,13 @@
+{
+  "name": "pq-frames-box",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-05",
+  "workers_dev": true,
+  "observability": { "enabled": false },
+  "durable_objects": { "bindings": [{ "name": "BOX", "class_name": "Mailbox" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Mailbox"] }],
+  "ratelimits": [
+    { "name": "WRITES", "namespace_id": "81411", "simple": { "limit": 30, "period": 60 } },
+    { "name": "READS", "namespace_id": "81412", "simple": { "limit": 240, "period": 60 } }
+  ]
+}

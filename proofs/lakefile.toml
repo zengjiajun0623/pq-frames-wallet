@@ -1,0 +1,13 @@
+name = "vault"
+defaultTargets = ["Vault"]
+
+[[lean_lib]]
+name = "Vault"
+
+[[lean_exe]]
+name = "replay"
+root = "Replay"
+
+[[lean_exe]]
+name = "teeth"
+root = "Teeth"

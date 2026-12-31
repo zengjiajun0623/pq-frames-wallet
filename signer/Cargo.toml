@@ -1,0 +1,21 @@
+[package]
+name = "leansphincs-wasm"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "leanSPHINCS keygen, sign and verify for WebAssembly: a thin wrapper over leanVM's lean_sphincs crate (bindings-v0.25.0)"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Fetched by build.sh at the pinned commit. Nothing in it is modified.
+lean_sphincs = { path = ".work/leanVM/crates/lean_sphincs" }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

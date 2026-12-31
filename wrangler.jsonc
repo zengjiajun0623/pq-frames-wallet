@@ -1,0 +1,14 @@
+{
+  "name": "pqacc",
+  "main": "relay.js",
+  "compatibility_date": "2026-11-05",
+  // One address only: a passkey and the wallet record belong to the host they were made on.
+  "routes": [{ "pattern": "pqacc.org", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  // The pages are static files and do not count as requests of the Worker. Plain http is a route of the redirect Worker (redirect/).
+  // "!" keeps wrong addresses with a dot or a second slash away from the Worker too, such as /favicon.ico, which browsers ask for.
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/rpc", "!/*.*", "!/*/*"] },
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "8142", "simple": { "limit": 600, "period": 60 } }]
+}
